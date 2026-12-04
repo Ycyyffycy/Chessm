@@ -6,6 +6,7 @@
   <title>شطرنج تليجرام | Telegram Chess Mini App</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=Inter:wght@500;600;700&display=swap');
 
@@ -221,9 +222,10 @@
 
         <!-- Quick Mode Bar (5-second rule: instant start!) -->
         <div class="w-full max-w-[440px] card-surface rounded-2xl p-2 mb-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5">
-            <button id="mode-ai" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold btn-primary" data-i18n="vsAi">🤖 ضد الذكاء</button>
-            <button id="mode-pvp" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold card-surface opacity-80 hover:opacity-100" data-i18n="vsFriend">👥 لاعبان</button>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="mode-ai" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold btn-primary" data-i18n="vsAi">🤖 ضد الذكاء</button>
+            <button id="mode-pvp" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold card-surface opacity-80 hover:opacity-100" data-i18n="vsFriend">👥 نفس الجهاز</button>
+            <button id="mode-online" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold card-surface opacity-80 hover:opacity-100" data-i18n="vsOnline">🌐 صديق أونلاين</button>
           </div>
           <div id="difficulty-wrap" class="flex items-center gap-1">
             <select id="ai-level" class="text-xs font-semibold rounded-xl px-2.5 py-1.5 card-surface outline-none cursor-pointer">
@@ -231,6 +233,28 @@
               <option value="2" selected data-i18n="medium">متوسط</option>
               <option value="3" data-i18n="hard">صعب</option>
             </select>
+          </div>
+        </div>
+
+        <!-- Online Multiplayer Room Panel -->
+        <div id="online-panel" class="hidden w-full max-w-[440px] card-surface rounded-2xl p-3 mb-2.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold" data-i18n="onlineTitle">🌐 اللعب أونلاين مع صديق في تليجرام</span>
+            <span id="online-status" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-200" data-i18n="notConnected">غير متصل</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-create-room" type="button" class="btn-primary rounded-xl py-2 px-2 text-xs" data-i18n="createRoom">➕ إنشاء غرفة</button>
+            <div class="flex gap-1">
+              <input id="input-room-code" type="text" maxlength="6" placeholder="رمز الغرفة" class="w-full rounded-xl px-2 py-1.5 text-xs card-surface outline-none text-center font-mono font-bold" />
+              <button id="btn-join-room" type="button" class="card-surface rounded-xl px-2.5 py-1.5 text-xs font-bold hover:opacity-85 shrink-0" data-i18n="joinRoom">دخول</button>
+            </div>
+          </div>
+          <div id="room-code-box" class="hidden flex items-center justify-between gap-2 rounded-xl bg-black/25 px-3 py-2">
+            <div class="text-xs">
+              <span style="color: var(--text-secondary);" data-i18n="yourCode">رمز الغرفة:</span>
+              <span id="display-room-code" class="font-mono font-extrabold text-sm tracking-widest mx-1" style="color: var(--accent);">----</span>
+            </div>
+            <button id="btn-invite-room" type="button" class="btn-primary rounded-lg px-2.5 py-1 text-[11px]" data-i18n="inviteFriendBtn">📩 أرسل لصديقك</button>
           </div>
         </div>
 
@@ -346,7 +370,20 @@
         tgUserPrefix: 'متصل عبر تليجرام • ',
         statsBtn: '📊 الإحصائيات',
         vsAi: '🤖 ضد الذكاء',
-        vsFriend: '👥 لاعبان',
+        vsFriend: '👥 نفس الجهاز',
+        vsOnline: '🌐 صديق أونلاين',
+        onlineTitle: '🌐 اللعب أونلاين مع صديق في تليجرام',
+        notConnected: 'غير متصل',
+        connecting: 'جاري الاتصال...',
+        waitingFriend: 'بانتظار صديقك...',
+        connectedOk: 'متصل ✅',
+        createRoom: '➕ إنشاء غرفة',
+        joinRoom: 'دخول',
+        yourCode: 'رمز الغرفة:',
+        inviteFriendBtn: '📩 أرسل لصديقك',
+        waitTurnToast: 'انتظر دور صديقك!',
+        friendJoinedToast: 'دخل صديقك الغرفة! ابدأ اللعب',
+        connErrToast: 'تعذر الاتصال، تأكد من رمز الغرفة أو الإنترنت',
         easy: 'سهل',
         medium: 'متوسط',
         hard: 'صعب',
@@ -390,7 +427,20 @@
         tgUserPrefix: 'Connected via Telegram • ',
         statsBtn: '📊 Stats',
         vsAi: '🤖 vs AI',
-        vsFriend: '👥 2 Players',
+        vsFriend: '👥 Same Device',
+        vsOnline: '🌐 Online Friend',
+        onlineTitle: '🌐 Play Online with a Telegram Friend',
+        notConnected: 'Offline',
+        connecting: 'Connecting...',
+        waitingFriend: 'Waiting for friend...',
+        connectedOk: 'Connected ✅',
+        createRoom: '➕ Create Room',
+        joinRoom: 'Join',
+        yourCode: 'Room Code:',
+        inviteFriendBtn: '📩 Send to Friend',
+        waitTurnToast: 'Wait for your friend to move!',
+        friendJoinedToast: 'Friend joined! Game started',
+        connErrToast: 'Connection failed. Check code or internet',
         easy: 'Easy',
         medium: 'Medium',
         hard: 'Hard',
@@ -998,6 +1048,10 @@
     let legalMoves = [];
     let hintSquares = null;
     let aiBusy = false;
+    let peer = null;
+    let conn = null;
+    let myOnlineColor = 'w';
+    let currentRoomCode = '';
 
     const boardEl = document.getElementById('chess-board');
 
@@ -1131,7 +1185,7 @@
       }
     }
 
-    function executeMove(move) {
+    function executeMove(move, isRemote = false) {
       hintSquares = null;
       selectedSquare = null;
       legalMoves = [];
@@ -1156,6 +1210,19 @@
 
       trackEvent('move_played', { notation: game.moveList[game.moveList.length - 1].notation });
       renderUI();
+
+      if (!isRemote && mode === 'online' && conn && conn.open) {
+        try {
+          conn.send({
+            type: 'move',
+            fromR: move.fromR,
+            fromC: move.fromC,
+            toR: move.toR,
+            toC: move.toC,
+            promo: move.promo || null
+          });
+        } catch (e) {}
+      }
 
       if (!game.gameOver && mode === 'ai' && game.turn === 'b') {
         triggerAIMove();
@@ -1195,6 +1262,16 @@
     function handleSquareClick(r, c) {
       if (game.gameOver || aiBusy) return;
       if (mode === 'ai' && game.turn === 'b') return;
+      if (mode === 'online') {
+        if (!conn || !conn.open) {
+          showToast(I18N[currentLang].notConnected);
+          return;
+        }
+        if (game.turn !== myOnlineColor) {
+          showToast(I18N[currentLang].waitTurnToast);
+          return;
+        }
+      }
 
       const matchingMoves = legalMoves.filter(m => m.toR === r && m.toC === c);
       if (matchingMoves.length > 0) {
@@ -1257,20 +1334,162 @@
     // =========================================================================
     // 6. EVENT LISTENERS
     // =========================================================================
+    function setModeUI(active) {
+      mode = active;
+      ['ai', 'pvp', 'online'].forEach(m => {
+        const el = document.getElementById('mode-' + m);
+        el.className = m === active
+          ? 'px-2.5 py-1.5 rounded-xl text-xs font-bold btn-primary'
+          : 'px-2.5 py-1.5 rounded-xl text-xs font-bold card-surface opacity-80 hover:opacity-100';
+      });
+      document.getElementById('difficulty-wrap').classList.toggle('hidden', active !== 'ai');
+      document.getElementById('online-panel').classList.toggle('hidden', active !== 'online');
+    }
+
+    function setOnlineStatus(key, isOk = false) {
+      const el = document.getElementById('online-status');
+      el.textContent = I18N[currentLang][key] || key;
+      el.className = isOk
+        ? 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300'
+        : 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-200';
+    }
+
+    function setupConnection(connection) {
+      conn = connection;
+      conn.on('open', () => {
+        setOnlineStatus('connectedOk', true);
+        showToast(I18N[currentLang].friendJoinedToast);
+        haptic('success');
+        startNewGame();
+      });
+      conn.on('data', (data) => {
+        if (!data) return;
+        if (data.type === 'move') {
+          const legals = game.legalMovesFor(data.fromR, data.fromC);
+          const found = legals.find(m => m.toR === data.toR && m.toC === data.toC && (m.promo || null) === (data.promo || null));
+          if (found) executeMove(found, true);
+        } else if (data.type === 'reset') {
+          startNewGame();
+        }
+      });
+      conn.on('close', () => {
+        setOnlineStatus('notConnected', false);
+      });
+      conn.on('error', () => {
+        setOnlineStatus('notConnected', false);
+        showToast(I18N[currentLang].connErrToast);
+      });
+    }
+
+    function cleanupPeer() {
+      try { if (conn) conn.close(); } catch (e) {}
+      try { if (peer) peer.destroy(); } catch (e) {}
+      conn = null;
+      peer = null;
+    }
+
     document.getElementById('mode-ai').addEventListener('click', () => {
-      mode = 'ai';
-      document.getElementById('mode-ai').className = 'px-3 py-1.5 rounded-xl text-xs font-bold btn-primary';
-      document.getElementById('mode-pvp').className = 'px-3 py-1.5 rounded-xl text-xs font-bold card-surface opacity-80 hover:opacity-100';
-      document.getElementById('difficulty-wrap').classList.remove('hidden');
+      cleanupPeer();
+      flipped = false;
+      setModeUI('ai');
       startNewGame();
     });
 
     document.getElementById('mode-pvp').addEventListener('click', () => {
-      mode = 'pvp';
-      document.getElementById('mode-pvp').className = 'px-3 py-1.5 rounded-xl text-xs font-bold btn-primary';
-      document.getElementById('mode-ai').className = 'px-3 py-1.5 rounded-xl text-xs font-bold card-surface opacity-80 hover:opacity-100';
-      document.getElementById('difficulty-wrap').classList.add('hidden');
+      cleanupPeer();
+      flipped = false;
+      setModeUI('pvp');
       startNewGame();
+    });
+
+    document.getElementById('mode-online').addEventListener('click', () => {
+      setModeUI('online');
+      startNewGame();
+    });
+
+    document.getElementById('btn-create-room').addEventListener('click', () => {
+      if (typeof Peer === 'undefined') {
+        showToast(I18N[currentLang].connErrToast);
+        return;
+      }
+      cleanupPeer();
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      currentRoomCode = code;
+      myOnlineColor = 'w';
+      flipped = false;
+      setOnlineStatus('connecting', false);
+      document.getElementById('display-room-code').textContent = code;
+      document.getElementById('room-code-box').classList.remove('hidden');
+
+      try {
+        peer = new Peer('tgchess-' + code);
+        peer.on('open', () => {
+          setOnlineStatus('waitingFriend', false);
+          trackEvent('online_room_created', { code });
+        });
+        peer.on('connection', (c) => {
+          setupConnection(c);
+        });
+        peer.on('error', () => {
+          setOnlineStatus('notConnected', false);
+          showToast(I18N[currentLang].connErrToast);
+        });
+      } catch (e) {
+        showToast(I18N[currentLang].connErrToast);
+      }
+    });
+
+    function joinRoomByCode(rawCode) {
+      const code = (rawCode || '').trim();
+      if (!code || typeof Peer === 'undefined') {
+        showToast(I18N[currentLang].connErrToast);
+        return;
+      }
+      cleanupPeer();
+      currentRoomCode = code;
+      myOnlineColor = 'b';
+      flipped = true;
+      setOnlineStatus('connecting', false);
+      try {
+        peer = new Peer();
+        peer.on('open', () => {
+          const c = peer.connect('tgchess-' + code);
+          setupConnection(c);
+          trackEvent('online_room_joined', { code });
+        });
+        peer.on('error', () => {
+          setOnlineStatus('notConnected', false);
+          showToast(I18N[currentLang].connErrToast);
+        });
+      } catch (e) {
+        showToast(I18N[currentLang].connErrToast);
+      }
+    }
+
+    document.getElementById('btn-join-room').addEventListener('click', () => {
+      joinRoomByCode(document.getElementById('input-room-code').value);
+    });
+
+    document.getElementById('btn-invite-room').addEventListener('click', () => {
+      const base = window.location.href.split('?')[0];
+      const inviteUrl = base + '?room=' + currentRoomCode;
+      const msg = currentLang === 'ar'
+        ? `تحدّاني الآن في الشطرنج! ادخل على الرابط أو استخدم رمز الغرفة: ${currentRoomCode}`
+        : `Challenge me in Chess! Open the link or enter room code: ${currentRoomCode}`;
+      const tgShare = 'https://t.me/share/url?url=' + encodeURIComponent(inviteUrl) + '&text=' + encodeURIComponent(msg);
+      if (tg && tg.openTelegramLink) {
+        tg.openTelegramLink(tgShare);
+      } else {
+        try {
+          const inp = document.createElement('input');
+          inp.value = `${msg} - ${inviteUrl}`;
+          document.body.appendChild(inp);
+          inp.select();
+          document.execCommand('copy');
+          inp.remove();
+        } catch (e) {}
+        showToast(I18N[currentLang].copiedToast);
+      }
     });
 
     document.getElementById('btn-new-game').addEventListener('click', startNewGame);
@@ -1357,6 +1576,15 @@
       initTelegram();
       trackEvent('app_opened', { platform: tg ? 'telegram' : 'browser' });
       applyTranslations();
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const roomParam = params.get('room');
+        if (roomParam) {
+          setModeUI('online');
+          document.getElementById('input-room-code').value = roomParam;
+          joinRoomByCode(roomParam);
+        }
+      } catch (e) {}
     };
   </script>
 </body>
